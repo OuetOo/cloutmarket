@@ -1,0 +1,52 @@
+{
+  "name": "cloutmarket",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Play-money prediction markets about internet culture (demo, no cash value).",
+  "scripts": {
+    "postinstall": "prisma generate",
+    "predev": "node -e \"require('fs').existsSync('.env')||require('fs').copyFileSync('.env.example','.env')\" && prisma db push --skip-generate && tsx prisma/seed.ts --if-empty",
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "db:reset": "prisma db push --force-reset --skip-generate && tsx prisma/seed.ts",
+    "bot": "tsx scripts/bot.ts",
+    "build:prod": "node scripts/use-postgres.mjs && prisma generate && next build",
+    "start:prod": "prisma db push --skip-generate && tsx prisma/seed.ts --if-empty && next start -H 0.0.0.0 -p ${PORT:-3100}"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "bcryptjs": "^3.0.3",
+    "next": "15.5.29",
+    "prisma": "6.19.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.8.0",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "prisma@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "postcss": "^8.5.34",
+    "effect": "^3.22.6",
+    "deepmerge-ts": "^8.0.2"
+  },
+  "engines": {
+    "node": ">=20.9"
+  }
+}

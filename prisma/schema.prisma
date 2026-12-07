@@ -1,0 +1,180 @@
+// CloutMarket — SQLite for the demo. Switching to Postgres: change `provider` and DATABASE_URL.
+// All money columns are integer millipoints (1 point = 1000). Prices are integer cents (1..99).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String    @id @default(cuid())
+  username       String    @unique
+  displayName    String
+  passwordHash   String
+  isAdmin        Boolean   @default(false)
+  isBot          Boolean   @default(false)
+  isBanned       Boolean   @default(false)
+  isSample       Boolean   @default(false)
+  available      Int       @default(0)
+  locked         Int       @default(0)
+  lastClaimAt    DateTime?
+  ageConfirmedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  sessions  Session[]
+  orders    Order[]
+  positions Position[]
+  disputes  Dispute[]
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Market {
+  id                 String    @id @default(cuid())
+  slug               String    @unique
+  question           String
+  description        String
+  rules              String
+  sourceUrl          String
+  sourceType         String    @default("manual") // manual | youtube_subscribers
+  sourceConfig       String    @default("{}") // JSON for the resolution source
+  category           String
+  closeAt            DateTime
+  status             String    @default("OPEN") // OPEN PAUSED CLOSED PROPOSED RESOLVED CANCELLED
+  feeBps             Int       @default(100)
+  collateral         Int       @default(0)
+  lastPrice          Int?
+  insiderSensitive   Boolean   @default(false)
+  restrictedUserIds  String    @default("[]") // JSON array of user ids
+  proposedResolution String?
+  proposedAt         DateTime?
+  disputeEndsAt      DateTime?
+  resolution         String?
+  resolvedAt         DateTime?
+  isSample           Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+
+  orders    Order[]
+  positions Position[]
+  trades    Trade[]
+  disputes  Dispute[]
+}
+
+model Order {
+  id          String   @id
+  seq         Int      @unique
+  userId      String
+  marketId    String
+  outcome     String // YES | NO
+  side        String // BUY | SELL
+  type        String // LIMIT | MARKET
+  price       Int
+  qty         Int
+  remaining   Int
+  lockedFunds Int
+  status      String // OPEN | FILLED | CANCELLED
+  createdAt   DateTime
+  updatedAt   DateTime @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id])
+  market Market @relation(fields: [marketId], references: [id])
+
+  @@index([marketId, status])
+  @@index([userId, status])
+}
+
+model Position {
+  id           String @id @default(cuid())
+  userId       String
+  marketId     String
+  outcome      String
+  shares       Int
+  lockedShares Int
+  costBasis    Int
+  realizedPnl  Int
+
+  user   User   @relation(fields: [userId], references: [id])
+  market Market @relation(fields: [marketId], references: [id])
+
+  @@unique([userId, marketId, outcome])
+  @@index([marketId])
+}
+
+model Trade {
+  id           String   @id
+  marketId     String
+  price        Int // YES cents
+  qty          Int
+  kind         String // TRANSFER_YES TRANSFER_NO MINT MERGE
+  takerOrderId String
+  makerOrderId String
+  takerUserId  String
+  makerUserId  String
+  takerOutcome String
+  takerSide    String
+  fee          Int
+  createdAt    DateTime
+
+  market Market @relation(fields: [marketId], references: [id])
+
+  @@index([marketId, createdAt])
+  @@index([createdAt])
+}
+
+model LedgerEntry {
+  id        String   @id
+  txId      String
+  account   String
+  delta     Int
+  reason    String
+  userId    String?
+  marketId  String?
+  ref       String?
+  createdAt DateTime
+
+  @@index([userId, createdAt])
+  @@index([account])
+  @@index([txId])
+}
+
+model PnlEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  marketId  String
+  amount    Int
+  createdAt DateTime
+
+  @@index([userId, createdAt])
+}
+
+model SystemAccount {
+  id      String @id // "platform:fees" | "system:issuance"
+  balance Int    @default(0)
+}
+
+model Dispute {
+  id        String   @id @default(cuid())
+  marketId  String
+  userId    String
+  reason    String
+  createdAt DateTime @default(now())
+
+  market Market @relation(fields: [marketId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([marketId, userId])
+}
+
+model Setting {
+  key   String @id
+  value String
+}
